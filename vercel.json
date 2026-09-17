@@ -20,8 +20,7 @@
   ],
   "env": {
     "APP_ENV": "production",
-    "APP_DEBUG": "true",
-    "APP_KEY": "base64:rF5O2DfeHL199uUqPRIwUR+LbT+d+twgeWvY50XFE9s=",
+    "APP_DEBUG": "false",
     "LOG_CHANNEL": "stderr",
     "LOG_STACK": "stderr",
     "SESSION_DRIVER": "cookie",
