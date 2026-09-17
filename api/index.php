@@ -14,29 +14,49 @@ $directories = [
 
 foreach ($directories as $dir) {
     if (!is_dir($dir)) {
-        mkdir($dir, 0755, true);
+        @mkdir($dir, 0755, true);
     }
 }
 
-// Set environment variables for Vercel runtime
+// Force environment variables for Vercel serverless environment
+putenv('LOG_CHANNEL=stderr');
+$_ENV['LOG_CHANNEL'] = 'stderr';
+$_SERVER['LOG_CHANNEL'] = 'stderr';
+
 putenv('VIEW_COMPILED_PATH=/tmp/storage/framework/views');
+$_ENV['VIEW_COMPILED_PATH'] = '/tmp/storage/framework/views';
+
 putenv('APP_SERVICES_CACHE=/tmp/bootstrap/cache/services.php');
 putenv('APP_PACKAGES_CACHE=/tmp/bootstrap/cache/packages.php');
 putenv('APP_CONFIG_CACHE=/tmp/bootstrap/cache/config.php');
 putenv('APP_ROUTES_CACHE=/tmp/bootstrap/cache/routes.php');
 putenv('APP_EVENTS_CACHE=/tmp/bootstrap/cache/events.php');
 
-// SQLite DB Fallback in /tmp
-$tmpDb = '/tmp/database.sqlite';
-if (!file_exists($tmpDb)) {
-    $sourceDb = __DIR__ . '/../database/database.sqlite';
-    if (file_exists($sourceDb)) {
-        copy($sourceDb, $tmpDb);
-    } else {
-        touch($tmpDb);
+// SQLite DB Fallback in /tmp if not set or sqlite
+$dbConn = getenv('DB_CONNECTION');
+if (!$dbConn || $dbConn === 'sqlite') {
+    $tmpDb = '/tmp/database.sqlite';
+    if (!file_exists($tmpDb)) {
+        $sourceDb = __DIR__ . '/../database/database.sqlite';
+        if (file_exists($sourceDb)) {
+            @copy($sourceDb, $tmpDb);
+        } else {
+            @touch($tmpDb);
+        }
     }
+    putenv('DB_CONNECTION=sqlite');
+    putenv("DB_DATABASE={$tmpDb}");
+    $_ENV['DB_CONNECTION'] = 'sqlite';
+    $_ENV['DB_DATABASE'] = $tmpDb;
 }
-putenv('DB_CONNECTION=sqlite');
-putenv("DB_DATABASE={$tmpDb}");
 
-require __DIR__ . '/../public/index.php';
+// Load Laravel Application & Bind Storage Path to /tmp/storage
+define('LARAVEL_START', microtime(true));
+
+require __DIR__ . '/../vendor/autoload.php';
+$app = require_once __DIR__ . '/../bootstrap/app.php';
+
+// Explicitly instruct Laravel to use /tmp/storage for all writable logs and assets on Vercel
+$app->useStoragePath('/tmp/storage');
+
+$app->handleRequest(\Illuminate\Http\Request::capture());
