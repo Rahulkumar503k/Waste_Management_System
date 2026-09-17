@@ -1,5 +1,7 @@
 <?php
 
+error_log("[Vercel-Diagnostic] Stage A: api/index.php starts");
+
 $_SERVER['SCRIPT_NAME'] = '/index.php';
 $_SERVER['SCRIPT_FILENAME'] = __DIR__ . '/../public/index.php';
 
@@ -66,13 +68,34 @@ if (getenv('DB_CONNECTION') === 'sqlite') {
     $_SERVER['DB_DATABASE'] = $tmpDb;
 }
 
-// Load Laravel Application & Bind Storage Path to /tmp/storage
+// Safe check for APP_KEY presence without logging secret key values
+$appKey = getenv('APP_KEY') ?: ($_ENV['APP_KEY'] ?? ($_SERVER['APP_KEY'] ?? null));
+if (empty($appKey)) {
+    error_log("[Vercel-Diagnostic] WARNING: APP_KEY is MISSING or EMPTY in environment!");
+}
+
 define('LARAVEL_START', microtime(true));
 
+error_log("[Vercel-Diagnostic] Stage B: Loading bootstrap/app.php");
 require __DIR__ . '/../vendor/autoload.php';
 $app = require_once __DIR__ . '/../bootstrap/app.php';
 
-// Explicitly instruct Laravel to use /tmp/storage for all writable logs and assets on Vercel
+error_log("[Vercel-Diagnostic] Stage C: Laravel application created successfully");
 $app->useStoragePath('/tmp/storage');
 
-$app->handleRequest(\Illuminate\Http\Request::capture());
+error_log("[Vercel-Diagnostic] Stage D: handleRequest() starts");
+try {
+    $request = \Illuminate\Http\Request::capture();
+    $app->handleRequest($request);
+    error_log("[Vercel-Diagnostic] Stage E: handleRequest() completed successfully");
+} catch (\Throwable $e) {
+    $relFile = str_replace(dirname(__DIR__), '', $e->getFile());
+    error_log(sprintf(
+        "[Vercel-Diagnostic] EXCEPTION in Stage D/E: [%s] %s in %s:%d",
+        get_class($e),
+        $e->getMessage(),
+        $relFile,
+        $e->getLine()
+    ));
+    throw $e;
+}
