@@ -83,11 +83,24 @@ $app = require_once __DIR__ . '/../bootstrap/app.php';
 error_log("[Vercel-Diagnostic] Stage C: Laravel application created successfully");
 $app->useStoragePath('/tmp/storage');
 
-error_log("[Vercel-Diagnostic] Stage D: handleRequest() starts");
+error_log("[Vercel-Diagnostic] Stage D: HttpKernel handle() starts");
 try {
     $request = \Illuminate\Http\Request::capture();
-    $app->handleRequest($request);
-    error_log("[Vercel-Diagnostic] Stage E: handleRequest() completed successfully");
+    $kernel = $app->make(\Illuminate\Contracts\Http\Kernel::class);
+    $response = $kernel->handle($request);
+    
+    $statusCode = $response->getStatusCode();
+    $contentLen = strlen($response->getContent());
+    error_log(sprintf("[Vercel-Diagnostic] Stage E: HttpKernel handle() completed with Status Code: %d, Content-Length: %d bytes", $statusCode, $contentLen));
+    
+    // Log a short sanitized snippet of response if error status
+    if ($statusCode >= 400) {
+        $snippet = substr(strip_tags($response->getContent()), 0, 200);
+        error_log(sprintf("[Vercel-Diagnostic] Response Error Snippet: %s", str_replace(["\r", "\n"], ' ', $snippet)));
+    }
+    
+    $response->send();
+    $kernel->terminate($request, $response);
 } catch (\Throwable $e) {
     $relFile = str_replace(dirname(__DIR__), '', $e->getFile());
     error_log(sprintf(
