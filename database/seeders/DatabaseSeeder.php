@@ -23,6 +23,13 @@ class DatabaseSeeder extends Seeder
         ]);
 
         User::create([
+            'name' => 'Rahul Admin',
+            'email' => 'rahul@admin.com',
+            'password' => \Illuminate\Support\Facades\Hash::make('admin'),
+            'role' => 'admin',
+        ]);
+
+        User::create([
             'name' => 'Worker User',
             'email' => 'worker@worker.com',
             'password' => \Illuminate\Support\Facades\Hash::make('worker123'),
