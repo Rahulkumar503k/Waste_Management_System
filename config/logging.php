@@ -60,7 +60,7 @@ return [
 
         'single' => [
             'driver' => 'single',
-            'path' => storage_path('logs/laravel.log'),
+            'path' => env('LOG_PATH', (is_dir(storage_path('logs')) && is_writable(storage_path('logs')) ? storage_path('logs/laravel.log') : '/tmp/storage/logs/laravel.log')),
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
         ],
@@ -124,7 +124,7 @@ return [
         ],
 
         'emergency' => [
-            'path' => storage_path('logs/laravel.log'),
+            'path' => env('LOG_EMERGENCY_PATH', (is_dir(storage_path('logs')) && is_writable(storage_path('logs')) ? storage_path('logs/laravel.log') : '/tmp/storage/logs/laravel.log')),
         ],
 
     ],
