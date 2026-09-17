@@ -49,8 +49,8 @@ return [
 
         'file' => [
             'driver' => 'file',
-            'path' => storage_path('framework/cache/data'),
-            'lock_path' => storage_path('framework/cache/data'),
+            'path' => env('CACHE_PATH', (is_dir(storage_path('framework/cache/data')) && is_writable(storage_path('framework/cache/data')) ? storage_path('framework/cache/data') : '/tmp/storage/framework/cache/data')),
+            'lock_path' => env('CACHE_LOCK_PATH', (is_dir(storage_path('framework/cache/data')) && is_writable(storage_path('framework/cache/data')) ? storage_path('framework/cache/data') : '/tmp/storage/framework/cache/data')),
         ],
 
         'memcached' => [
