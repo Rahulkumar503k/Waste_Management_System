@@ -1,5 +1,18 @@
 <?php
 
+// Diagnostic APP_KEY check at the very beginning of api/index.php using getenv('APP_KEY')
+$appKeyVal = getenv('APP_KEY');
+$keyPresent = !empty($appKeyVal);
+$keyLength = $keyPresent ? strlen((string)$appKeyVal) : 0;
+$hasBase64Prefix = $keyPresent && (strpos((string)$appKeyVal, 'base64:') === 0);
+
+error_log(sprintf(
+    "[Vercel-Diagnostic] APP_KEY_RUNTIME_PRESENT=%s | APP_KEY_LENGTH=%d | APP_KEY_BASE64_PREFIX=%s",
+    $keyPresent ? 'true' : 'false',
+    $keyLength,
+    $hasBase64Prefix ? 'true' : 'false'
+));
+
 error_log("[Vercel-Diagnostic] Stage A: api/index.php starts");
 
 $_SERVER['SCRIPT_NAME'] = '/index.php';
@@ -67,19 +80,6 @@ if (getenv('DB_CONNECTION') === 'sqlite') {
     $_ENV['DB_DATABASE'] = $tmpDb;
     $_SERVER['DB_DATABASE'] = $tmpDb;
 }
-
-// Safe check for APP_KEY runtime presence without logging secret key values
-$appKeyVal = getenv('APP_KEY') ?: ($_ENV['APP_KEY'] ?? ($_SERVER['APP_KEY'] ?? null));
-$keyPresent = !empty($appKeyVal);
-$keyLength = $keyPresent ? strlen((string)$appKeyVal) : 0;
-$hasBase64Prefix = $keyPresent && (strpos((string)$appKeyVal, 'base64:') === 0);
-
-error_log(sprintf(
-    "[Vercel-Diagnostic] APP_KEY_RUNTIME_PRESENT=%s | APP_KEY_LENGTH=%d | APP_KEY_BASE64_PREFIX=%s",
-    $keyPresent ? 'true' : 'false',
-    $keyLength,
-    $hasBase64Prefix ? 'true' : 'false'
-));
 
 define('LARAVEL_START', microtime(true));
 
