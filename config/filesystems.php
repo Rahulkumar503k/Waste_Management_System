@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'default' => env('FILESYSTEM_DISK', 'local'),
+    'default' => trim((string) env('FILESYSTEM_DISK')) ?: 'local',
 
     /*
     |--------------------------------------------------------------------------

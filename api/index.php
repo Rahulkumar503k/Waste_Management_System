@@ -18,18 +18,27 @@ foreach ($directories as $dir) {
     }
 }
 
-// Force environment variables for Vercel serverless environment
-putenv('LOG_CHANNEL=stderr');
-$_ENV['LOG_CHANNEL'] = 'stderr';
-$_SERVER['LOG_CHANNEL'] = 'stderr';
+// Sanitize and guarantee valid non-empty driver configurations for Vercel serverless runtime
+$envDefaults = [
+    'DB_CONNECTION' => 'sqlite',
+    'SESSION_DRIVER' => 'cookie',
+    'CACHE_STORE' => 'array',
+    'CACHE_DRIVER' => 'array',
+    'LOG_CHANNEL' => 'stderr',
+    'LOG_STACK' => 'stderr',
+    'QUEUE_CONNECTION' => 'sync',
+    'FILESYSTEM_DISK' => 'local',
+    'MAIL_MAILER' => 'log',
+];
 
-putenv('CACHE_STORE=array');
-putenv('CACHE_DRIVER=array');
-$_ENV['CACHE_STORE'] = 'array';
-$_ENV['CACHE_DRIVER'] = 'array';
-
-putenv('SESSION_DRIVER=cookie');
-$_ENV['SESSION_DRIVER'] = 'cookie';
+foreach ($envDefaults as $key => $defaultVal) {
+    $val = getenv($key);
+    if ($val === false || trim((string)$val) === '') {
+        putenv("{$key}={$defaultVal}");
+        $_ENV[$key] = $defaultVal;
+        $_SERVER[$key] = $defaultVal;
+    }
+}
 
 putenv('VIEW_COMPILED_PATH=/tmp/storage/framework/views');
 $_ENV['VIEW_COMPILED_PATH'] = '/tmp/storage/framework/views';
@@ -40,9 +49,8 @@ putenv('APP_CONFIG_CACHE=/tmp/bootstrap/cache/config.php');
 putenv('APP_ROUTES_CACHE=/tmp/bootstrap/cache/routes.php');
 putenv('APP_EVENTS_CACHE=/tmp/bootstrap/cache/events.php');
 
-// SQLite DB Fallback in /tmp if not set or sqlite
-$dbConn = getenv('DB_CONNECTION');
-if (!$dbConn || $dbConn === 'sqlite') {
+// SQLite DB Fallback in /tmp if sqlite driver is used
+if (getenv('DB_CONNECTION') === 'sqlite') {
     $tmpDb = '/tmp/database.sqlite';
     if (!file_exists($tmpDb)) {
         $sourceDb = __DIR__ . '/../database/database.sqlite';
@@ -52,10 +60,9 @@ if (!$dbConn || $dbConn === 'sqlite') {
             @touch($tmpDb);
         }
     }
-    putenv('DB_CONNECTION=sqlite');
     putenv("DB_DATABASE={$tmpDb}");
-    $_ENV['DB_CONNECTION'] = 'sqlite';
     $_ENV['DB_DATABASE'] = $tmpDb;
+    $_SERVER['DB_DATABASE'] = $tmpDb;
 }
 
 // Load Laravel Application & Bind Storage Path to /tmp/storage
