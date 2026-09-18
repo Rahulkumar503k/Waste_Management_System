@@ -178,6 +178,9 @@
                     </label>
                 </div>
 
+                <!-- Custom Navbar Icons Stack -->
+                @stack('navbar-icons')
+
                 <!-- Profile Dropdown -->
                 <div class="dropdown">
                     <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle rounded-circle profile-avatar-btn shadow-sm" id="profileDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="width: 40px; height: 40px; background-color: var(--c-light); color: var(--c-darkest); justify-content: center; font-weight: bold; font-size: 1.2rem; transition: transform 0.2s, box-shadow 0.2s;">

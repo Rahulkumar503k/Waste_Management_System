@@ -34,6 +34,49 @@
     body.dark-mode .modal-footer { border-top-color: #333333; }
     body.dark-mode .task-card { background-color: #1e1e1e !important; border-color: #333333 !important; }
     
+    .complaint-card {
+        display: flex;
+        gap: 16px;
+        align-items: flex-start;
+        padding: 16px;
+        border-radius: 14px;
+    }
+    .complaint-card img {
+        width: 120px;
+        height: 120px;
+        object-fit: cover;
+        border-radius: 12px;
+        flex-shrink: 0;
+    }
+    .complaint-content {
+        flex: 1;
+    }
+    .complaint-title {
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 4px;
+    }
+    .complaint-desc {
+        font-size: 13px;
+        line-height: 1.4;
+        max-height: 60px;
+        overflow: hidden;
+    }
+    .card-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .card-meta {
+        font-size: 12px;
+        margin-top: 8px;
+    }
+    .feedback-box {
+        margin-top: 10px;
+        padding: 10px;
+        font-size: 13px;
+    }
+
     .task-card {
         transition: all 0.2s ease-in-out;
         border-top: 4px solid transparent;
@@ -65,6 +108,23 @@
     .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
     .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    
+    .worker-performance-card,
+    .recent-activity-card {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+    .worker-performance-card::-webkit-scrollbar,
+    .recent-activity-card::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .worker-performance-card::-webkit-scrollbar-thumb,
+    .recent-activity-card::-webkit-scrollbar-thumb {
+        background: #ccc;
+        border-radius: 10px;
+    }
 </style>
 
 <div class="d-flex justify-content-between align-items-center mb-4 mt-2">
@@ -207,45 +267,43 @@
                             @php 
                                 $assignedTime = isset($complaint['assigned_at']) ? \Carbon\Carbon::parse($complaint['assigned_at']) : $created;
                             @endphp
-                            <i class="bi bi-clock me-1 text-primary"></i> {{ $assignedTime->format('M d, H:i') }}
+                            <i class="bi bi-clock me-1 text-primary"></i> {{ $assignedTime->setTimezone('Asia/Kolkata')->format('d M, h:i A') }}
                         </div>
                     </div>
 
                     <!-- Card Body -->
-                    <div class="card-body p-5">
-                        <div class="d-flex flex-column flex-lg-row gap-5 align-items-lg-center justify-content-between">
+                    <div class="card-body p-0 mt-2">
+                        <div class="complaint-card">
                             
-                            <!-- Left: Image & Content -->
-                            <div class="d-flex flex-column flex-sm-row gap-4 flex-grow-1">
-                                <!-- Image -->
-                                <div class="flex-shrink-0">
+                            <!-- Image -->
+                            <div class="flex-shrink-0">
                                     @if($complaint['image'])
                                         <a href="{{ asset('storage/' . $complaint['image']) }}" target="_blank">
-                                            <img src="{{ asset('storage/' . $complaint['image']) }}" alt="Location" class="rounded-3 shadow-sm" style="width: 100px; height: 100px; object-fit: cover; border: 1px solid #e5e7eb;">
+                                            <img src="{{ asset('storage/' . $complaint['image']) }}" alt="Location" class="rounded-3 shadow-sm" style="border: 1px solid #e5e7eb;">
                                         </a>
                                     @else
-                                        <div class="bg-light rounded-3 d-flex flex-column align-items-center justify-content-center text-muted border shadow-sm" style="width: 100px; height: 100px;">
+                                        <div class="bg-light rounded-3 d-flex flex-column align-items-center justify-content-center text-muted border shadow-sm" style="width: 90px; height: 90px;">
                                             <i class="bi bi-camera text-secondary fs-3 mb-1"></i>
-                                            <span style="font-size: 0.70rem">No Image</span>
+                                            <span style="font-size: 0.65rem">No Image</span>
                                         </div>
                                     @endif
                                 </div>
                                 
                                 <!-- Content -->
-                                <div>
-                                    <h5 class="fw-bold mb-1 search-target text-dark"><a href="https://maps.google.com/?q={{ urlencode($complaint['location']) }}" target="_blank" class="text-decoration-none text-dark hover-primary"><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ $complaint['location'] }}</a></h5>
-                                    <p class="text-muted small mb-3 search-target" style="line-height: 1.5;">{{ $complaint['description'] }}</p>
+                                <div class="complaint-content">
+                                    <h5 class="complaint-title search-target mb-1 text-dark"><a href="https://maps.google.com/?q={{ urlencode($complaint['location']) }}" target="_blank" class="text-decoration-none text-dark hover-primary"><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ $complaint['location'] }}</a></h5>
+                                    <p class="complaint-desc text-muted mb-2 search-target">{{ strip_tags($complaint['description']) }}</p>
                                     
-                                    @if($resolved)
-                                    <div class="mt-2 text-success small fw-semibold bg-success bg-opacity-10 d-inline-block px-2 py-1 rounded">
-                                        <i class="bi bi-check2-circle me-1"></i> Resolved at {{ $resolved->format('M d, H:i') }}
+                                    <div class="card-meta d-flex align-items-center mt-auto text-muted">
+                                        @if($resolved)
+                                        <div class="mt-1 text-success fw-semibold bg-success bg-opacity-10 d-inline-block px-2 py-1 rounded">
+                                            <i class="bi bi-check2-circle me-1"></i> Resolved at {{ $resolved->setTimezone('Asia/Kolkata')->format('d M, h:i A') }}
+                                        </div>
+                                        @endif
                                     </div>
-                                    @endif
                                 </div>
-                            </div>
-                            
                             <!-- Right: Actions -->
-                            <div class="d-flex flex-column align-items-lg-end justify-content-center gap-2 flex-shrink-0" style="min-width: 160px;">
+                            <div class="card-actions">
                                 
                                 @if($complaint['worker'] === null)
                                     <span class="badge bg-light text-dark shadow-sm border px-3 py-2 mb-2 w-100 text-center"><i class="bi bi-person-slash text-danger me-1"></i> Unassigned</span>
@@ -278,7 +336,7 @@
                                 $r = $complaint['feedback']['rating'];
                                 $colorClass = $r >= 4 ? 'text-success' : ($r == 3 ? 'text-warning' : 'text-danger');
                             @endphp
-                            <div class="mt-4 p-4 rounded bg-light border-start border-4 {{ $r >= 4 ? 'border-success' : ($r == 3 ? 'border-warning' : 'border-danger') }}">
+                            <div class="feedback-box mt-3 rounded bg-light border-start border-4 {{ $r >= 4 ? 'border-success' : ($r == 3 ? 'border-warning' : 'border-danger') }}">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
                                     <span class="fw-bold text-dark" style="font-size: 0.85rem;"><i class="bi bi-chat-quote-fill me-1 text-primary"></i> User Feedback</span>
                                     <div class="{{ $colorClass }} fw-bold fs-6">
@@ -306,7 +364,8 @@
                 <h6 class="fw-bold text-dark mb-0"><i class="bi bi-trophy-fill text-warning me-2 fs-5"></i>Top Performers</h6>
                 <span class="badge bg-light text-muted border">This Week</span>
             </div>
-            <div class="card-body p-0 overflow-auto custom-scrollbar" style="max-height: 480px;">
+            <div class="card-body p-0">
+                <div class="worker-performance-card p-3">
                 <ul class="list-group list-group-flush mb-0">
                     @forelse($leaderboard as $index => $worker)
                         <li class="list-group-item d-flex justify-content-between align-items-center border-0 py-3 {{ $worker['email'] === \Illuminate\Support\Facades\Auth::user()->email ? 'bg-primary bg-opacity-10' : '' }}">
@@ -339,6 +398,7 @@
                         </li>
                     @endforelse
                 </ul>
+                </div>
             </div>
         </div>
 
@@ -347,7 +407,8 @@
             <div class="card-header bg-white border-bottom pt-3 pb-3 d-flex justify-content-between align-items-center">
                 <h6 class="fw-bold text-dark mb-0"><i class="bi bi-bell-fill text-info me-2 fs-5"></i>Recent Activity</h6>
             </div>
-            <div class="card-body p-4 overflow-auto custom-scrollbar" style="max-height: 480px;">
+            <div class="card-body p-0">
+                <div class="recent-activity-card p-3">
                 <ul class="list-group list-group-flush list-unstyled m-0 position-relative">
                     <div class="position-absolute h-100" style="left: 6px; top: 0; width: 2px; background-color: #e2e8f0; z-index: 1;"></div>
                     @forelse($notifications as $note)
@@ -356,13 +417,14 @@
                             <div class="small fw-bold text-dark mb-1" style="line-height: 1.3;">{{ $note['message'] }}</div>
                             <div class="text-muted d-flex align-items-center" style="font-size: 0.70rem;">
                                 <i class="bi bi-clock me-1"></i>
-                                {{ str_contains($note['time'], 'ago') ? $note['time'] : \Carbon\Carbon::parse($note['time'])->diffForHumans() }}
+                                {{ str_contains($note['time'], 'ago') ? $note['time'] : \Carbon\Carbon::parse($note['time'])->setTimezone('Asia/Kolkata')->diffForHumans() }}
                             </div>
                         </li>
                     @empty
                         <li class="text-muted small ps-4">No recent activity.</li>
                     @endforelse
                 </ul>
+                </div>
             </div>
         </div>
     </div>

@@ -44,12 +44,39 @@ class AdminController extends Controller
         $totalFeedbackCount = $feedbackComplaints->count();
         $averageRating = $totalFeedbackCount > 0 ? $feedbackComplaints->pluck('feedback.rating')->avg() : 0;
 
-        $notifications = \App\Models\Complaint::orderBy('created_at', 'desc')->take(5)->get()->map(function($c) {
-            return [
-                'message' => 'New complaint at ' . $c->location,
-                'time' => $c->created_at->toDateTimeString()
-            ];
-        })->toArray();
+        // Generate dynamic notifications for Recent Activity
+        $recentComplaints = \App\Models\Complaint::orderBy('updated_at', 'desc')->take(15)->get();
+        $notifications = [];
+        foreach ($recentComplaints as $c) {
+            if ($c->created_at) {
+                $notifications[] = [
+                    'message' => 'New complaint submitted at ' . $c->location,
+                    'time' => $c->created_at->toDateTimeString()
+                ];
+            }
+            if ($c->assigned_at) {
+                $notifications[] = [
+                    'message' => 'Worker assigned to complaint at ' . $c->location,
+                    'time' => $c->assigned_at->toDateTimeString()
+                ];
+            }
+            if ($c->started_at) {
+                $notifications[] = [
+                    'message' => 'Worker started working at ' . $c->location,
+                    'time' => $c->started_at->toDateTimeString()
+                ];
+            }
+            if ($c->resolved_at) {
+                $notifications[] = [
+                    'message' => 'Task completed by worker at ' . $c->location,
+                    'time' => $c->resolved_at->toDateTimeString()
+                ];
+            }
+        }
+        usort($notifications, function($a, $b) {
+            return strtotime($b['time']) - strtotime($a['time']);
+        });
+        $notifications = array_slice($notifications, 0, 7);
 
         return view('admin.dashboard', compact(
             'complaints', 'pendingCount', 'inProgressCount', 'completedCount', 'totalCount',

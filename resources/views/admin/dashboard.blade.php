@@ -1,6 +1,39 @@
 @extends('layouts.app')
 
 @section('content')
+@push('navbar-icons')
+<div class="dropdown me-3">
+    <button class="btn btn-link nav-link position-relative text-c-lightest p-0" id="notificationDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 1.3rem;">
+        <i class="bi bi-bell-fill"></i>
+        @if(count($notifications) > 0)
+        <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle" style="width: 10px; height: 10px; margin-top: 5px;">
+            <span class="visually-hidden">New alerts</span>
+        </span>
+        @endif
+    </button>
+    <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2" aria-labelledby="notificationDropdown" style="width: 350px; max-height: 400px; overflow-y: auto; border-radius: 12px; z-index: 1050;">
+        <div class="dropdown-header bg-light border-bottom fw-bold py-2" style="color: var(--c-darkest);">
+            <i class="bi bi-bell text-primary me-2"></i>Recent Activity
+        </div>
+        <div class="p-3">
+            <ul class="list-group list-group-flush list-unstyled m-0 ps-2" style="border-left: 2px solid #e2e8f0;">
+                @forelse($notifications as $note)
+                    <li class="position-relative mb-3 ps-3">
+                        <span class="position-absolute bg-primary rounded-circle" style="width:10px; height:10px; left:-6px; top:4px;"></span>
+                        <div class="small fw-semibold text-wrap dropdown-name-text" style="white-space: normal;">{{ $note['message'] }}</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">
+                            {{ str_contains($note['time'], 'ago') ? $note['time'] : \Carbon\Carbon::parse($note['time'])->setTimezone('Asia/Kolkata')->diffForHumans() }}
+                        </div>
+                    </li>
+                @empty
+                    <li class="text-muted small">No recent activity.</li>
+                @endforelse
+            </ul>
+        </div>
+    </div>
+</div>
+@endpush
+
 <!-- Include Chart.js -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
@@ -58,6 +91,23 @@
     .task-card.priority-high { border-top-color: #dc3545; }
     .task-card.priority-medium { border-top-color: #f59e0b; }
     .task-card.priority-low { border-top-color: #10b981; }
+
+    .worker-performance-card,
+    .recent-activity-card {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+    .worker-performance-card::-webkit-scrollbar,
+    .recent-activity-card::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .worker-performance-card::-webkit-scrollbar-thumb,
+    .recent-activity-card::-webkit-scrollbar-thumb {
+        background: #ccc;
+        border-radius: 10px;
+    }
 </style>
 
 <div class="d-flex justify-content-between align-items-center mb-4 mt-2">
@@ -65,7 +115,10 @@
         <h3 class="fw-bold mb-0">Analytics Overview</h3>
         <p class="text-muted mb-0">Professional Dashboard Overview</p>
     </div>
-    <div>
+    <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-light shadow-sm text-dark fw-bold border" data-bs-toggle="modal" data-bs-target="#workerPerformanceModal">
+            <i class="bi bi-trophy text-warning me-1"></i> Worker Performance
+        </button>
         <a href="{{ route('admin.worker.create') }}" class="btn text-white fw-bold shadow-sm" style="background-color: var(--c-dark);">
             <i class="bi bi-person-plus-fill me-1"></i> Add Worker
         </a>
@@ -115,79 +168,6 @@
                     <h2 class="fw-bold mb-0">{{ $completedCount }}</h2>
                 </div>
                 <div class="icon-box bg-white bg-opacity-25"><i class="bi bi-check-circle"></i></div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Sidebar Panels -->
-<div class="row mb-4">
-    <!-- Worker Performance -->
-    <div class="col-lg-6 mb-3 mb-lg-0">
-        <div class="card shadow-sm border-0 h-100 relative overflow-hidden">
-            <div class="card-header bg-white border-0 pt-3 pb-0">
-                <h6 class="fw-bold text-muted mb-0"><i class="bi bi-trophy text-warning me-2"></i>Worker Performance</h6>
-            </div>
-            <div class="card-body">
-                @if($topWorker)
-                    <div class="row g-2 mb-3">
-                        <div class="col-sm-6">
-                            <div class="d-flex align-items-center p-2 bg-light rounded border border-warning h-100">
-                                <div class="me-2 fs-4">🥇</div>
-                                <div>
-                                    <span class="d-block text-muted text-uppercase fw-bold" style="font-size: 0.65rem;">Top Performer</span>
-                                    <span class="fw-bold fs-6">{{ explode('@',$topWorker)[0] }}</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="d-flex align-items-center p-2 bg-light rounded border h-100 text-center justify-content-center">
-                                <div class="me-2 fs-5 text-warning"><i class="bi bi-star-fill"></i></div>
-                                <div class="text-start">
-                                    <span class="d-block text-muted text-uppercase fw-bold" style="font-size: 0.65rem;">Global Avg Rating</span>
-                                    <span class="fw-bold fs-6">{{ number_format($averageRating, 1) }} / 5 ({{ $totalFeedbackCount }} views)</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                @endif
-                <ul class="list-group list-group-flush small">
-                    @forelse($workerPerformance as $worker => $stats)
-                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                            {{ $worker }}
-                            <span>
-                                <span class="text-success fw-bold">{{ $stats['completed'] }}✓</span> | 
-                                <span class="text-warning fw-bold">{{ $stats['pending'] }}⏳</span>
-                            </span>
-                        </li>
-                    @empty
-                        <li class="list-group-item text-muted px-0">No assigned workers.</li>
-                    @endforelse
-                </ul>
-            </div>
-        </div>
-    </div>
-
-    <!-- System Notifications -->
-    <div class="col-lg-6">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-header bg-white border-0 pt-3 pb-0">
-                <h6 class="fw-bold text-muted mb-0"><i class="bi bi-bell text-primary me-2"></i>Recent Activity</h6>
-            </div>
-            <div class="card-body">
-                <ul class="list-group list-group-flush list-unstyled m-0 ps-2" style="border-left: 2px solid #e2e8f0;">
-                    @forelse($notifications as $note)
-                        <li class="position-relative mb-3 ps-3">
-                            <span class="position-absolute bg-primary rounded-circle" style="width:10px; height:10px; left:-6px; top:4px;"></span>
-                            <div class="small fw-semibold">{{ $note['message'] }}</div>
-                            <div class="text-muted" style="font-size: 0.75rem;">
-                                {{ str_contains($note['time'], 'ago') ? $note['time'] : \Carbon\Carbon::parse($note['time'])->diffForHumans() }}
-                            </div>
-                        </li>
-                    @empty
-                        <li class="text-muted small">No recent activity.</li>
-                    @endforelse
-                </ul>
             </div>
         </div>
     </div>
@@ -251,7 +231,7 @@
                         </div>
                         <div class="text-muted small">
                             User: <span class="text-dark fw-bold me-2">{{ optional($complaint->user)->name }} ({{ optional($complaint->user)->email }})</span>
-                            <i class="bi bi-clock me-1 text-primary"></i> {{ $created->format('M d, H:i') }}
+                            <i class="bi bi-clock me-1 text-primary"></i> {{ $created->setTimezone('Asia/Kolkata')->format('d M, h:i A') }}
                         </div>
                     </div>
 
@@ -469,6 +449,60 @@
                 </div>
             </div>
             <div class="modal-footer border-0">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Worker Performance Modal -->
+<div class="modal fade" id="workerPerformanceModal" tabindex="-1" aria-labelledby="workerPerformanceModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content shadow">
+            <div class="modal-header bg-light">
+                <h6 class="modal-title fw-bold text-muted" id="workerPerformanceModalLabel"><i class="bi bi-trophy text-warning me-2"></i>Worker Performance</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="worker-performance-card p-4">
+                    @if($topWorker)
+                        <div class="row g-2 mb-3">
+                            <div class="col-sm-6">
+                                <div class="d-flex align-items-center p-3 bg-light rounded border border-warning h-100">
+                                    <div class="me-3 fs-2">🥇</div>
+                                    <div>
+                                        <span class="d-block text-muted text-uppercase fw-bold" style="font-size: 0.75rem;">Top Performer</span>
+                                        <span class="fw-bold fs-5">{{ explode('@',$topWorker)[0] }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="d-flex align-items-center p-3 bg-light rounded border h-100 text-center justify-content-center">
+                                    <div class="me-3 fs-3 text-warning"><i class="bi bi-star-fill"></i></div>
+                                    <div class="text-start">
+                                        <span class="d-block text-muted text-uppercase fw-bold" style="font-size: 0.75rem;">Global Avg Rating</span>
+                                        <span class="fw-bold fs-5">{{ number_format($averageRating, 1) }} / 5 <span class="fs-6 text-muted">({{ $totalFeedbackCount }} views)</span></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+                    <ul class="list-group list-group-flush fs-6">
+                        @forelse($workerPerformance as $worker => $stats)
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-2 py-3 border-bottom">
+                                <span class="fw-semibold">{{ $worker }}</span>
+                                <div>
+                                    <span class="text-success fw-bold p-1 px-2 bg-success bg-opacity-10 shadow-sm border border-success border-opacity-25 rounded me-2">{{ $stats['completed'] }} ✓<span class="d-none d-sm-inline"> Completed</span></span>
+                                    <span class="text-warning fw-bold p-1 px-2 bg-warning bg-opacity-10 text-dark shadow-sm border border-warning border-opacity-50 rounded">{{ $stats['pending'] }} ⏳<span class="d-none d-sm-inline"> Pending</span></span>
+                                </div>
+                            </li>
+                        @empty
+                            <li class="list-group-item text-muted px-2 py-3">No assigned workers.</li>
+                        @endforelse
+                    </ul>
+                </div>
+            </div>
+            <div class="modal-footer border-0 bg-light">
                 <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
             </div>
         </div>

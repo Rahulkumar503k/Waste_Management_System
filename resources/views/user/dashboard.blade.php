@@ -1,6 +1,45 @@
 @extends('layouts.app')
 
 @section('content')
+@push('navbar-icons')
+<div class="dropdown me-3">
+    <button class="btn btn-link nav-link position-relative text-c-lightest p-0" id="userNotificationDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 1.3rem;">
+        <i class="bi bi-bell-fill"></i>
+        @if(count($notifications) > 0)
+        <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle" style="width: 10px; height: 10px; margin-top: 5px;">
+            <span class="visually-hidden">New alerts</span>
+        </span>
+        @endif
+    </button>
+    <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2" aria-labelledby="userNotificationDropdown" style="width: 350px; max-height: 400px; overflow-y: auto; border-radius: 12px; z-index: 1050;">
+        <div class="dropdown-header bg-light border-bottom fw-bold py-2" style="color: var(--c-darkest);">
+            <i class="bi bi-bell text-primary me-2"></i>My Timeline Activity
+        </div>
+        <div class="p-0">
+            <ul class="list-group list-group-flush mb-0">
+                @forelse($notifications as $notification)
+                    <li class="list-group-item border-0 py-3 border-bottom dropdown-name-text" style="background: transparent;">
+                        <div class="d-flex align-items-start px-2">
+                            <div class="bg-primary bg-opacity-10 text-primary rounded-circle me-3 mt-1 d-flex align-items-center justify-content-center flex-shrink-0" style="font-size: 1rem; width: 36px; height: 36px;">
+                                <i class="bi bi-info-circle"></i>
+                            </div>
+                            <div>
+                                <p class="mb-1 text-wrap fw-semibold dropdown-name-text" style="font-size: 0.85rem; white-space: normal;">{{ $notification['message'] }}</p>
+                                <span class="small text-muted" style="font-size: 0.7rem;"><i class="bi bi-clock me-1"></i>{{ \Carbon\Carbon::parse($notification['time'])->setTimezone('Asia/Kolkata')->diffForHumans() }}</span>
+                            </div>
+                        </div>
+                    </li>
+                @empty
+                    <li class="list-group-item py-4 text-center border-0 text-muted small dropdown-name-text">
+                        No recent activity.
+                    </li>
+                @endforelse
+            </ul>
+        </div>
+    </div>
+</div>
+@endpush
+
 <style>
     /* Timeline Stepper CSS */
     .timeline-steps {
@@ -122,6 +161,72 @@
     .task-card.priority-high { border-top-color: #dc3545; }
     .task-card.priority-medium { border-top-color: #f59e0b; }
     .task-card.priority-low { border-top-color: #10b981; }
+
+    /* Complaint Card Refinements */
+    .complaint-card {
+        display: flex;
+        gap: 16px;
+        align-items: flex-start;
+        padding: 16px;
+        border-radius: 14px;
+    }
+    .complaint-card img {
+        width: 120px !important;
+        height: 120px !important;
+        object-fit: cover;
+        border-radius: 12px;
+        flex-shrink: 0;
+    }
+    .complaint-content {
+        flex-grow: 1;
+        min-width: 0;
+    }
+    .complaint-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 6px !important;
+    }
+    .complaint-desc {
+        font-size: 14.5px;
+        line-height: 1.5;
+        max-height: 44px;
+        overflow: hidden;
+    }
+    .user-action-wrapper {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 10px;
+        flex-shrink: 0;
+        min-width: 180px; /* Assures enough right-side space consistent with button width */
+    }
+    .card-meta {
+        font-size: 12px;
+        gap: 10px;
+    }
+    .feedback-box {
+        padding: 10px;
+        font-size: 13px;
+    }
+    .user-action-btn {
+        border: 2px solid #198754 !important;
+        color: #198754 !important;
+        border-radius: 30px !important;
+        padding: 10px 20px !important;
+        font-size: 15px !important;
+        font-weight: 600 !important;
+        background-color: transparent !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 8px !important;
+        width: 180px !important;
+        transition: all 0.2s ease-in-out !important;
+    }
+    .user-action-btn:hover {
+        background-color: #198754 !important;
+        color: white !important;
+    }
 </style>
 
 <div class="d-flex justify-content-between align-items-center mb-4 mt-2">
@@ -196,7 +301,7 @@
 
 <div class="row g-4 mb-4">
     <!-- Complaint List Side -->
-    <div class="col-lg-8">
+    <div class="col-lg-12">
         <!-- Filters -->
         <div class="card shadow-sm border-0 mb-3" style="background-color: var(--c-lightest);">
             <div class="card-body p-2 d-flex flex-wrap gap-2">
@@ -228,7 +333,7 @@
                     $started = isset($complaint['started_at']) ? \Carbon\Carbon::parse($complaint['started_at']) : null;
                     $resolved = isset($complaint['resolved_at']) ? \Carbon\Carbon::parse($complaint['resolved_at']) : null;
                 @endphp
-                <div class="card task-card mb-4 shadow-sm bg-white border-0 {{ $priorityClass }} complaint-card" 
+                <div class="card task-card mb-4 shadow-sm bg-white border-0 {{ $priorityClass }}" 
                     data-status="{{ $complaint['status'] }}" 
                     data-type="{{ $complaint['type'] }}">
                     
@@ -261,34 +366,32 @@
                     </div>
 
                     <!-- Card Body -->
-                    <div class="card-body p-4 p-md-5">
-                        <div class="d-flex flex-column flex-lg-row gap-5 align-items-lg-center justify-content-between">
+                    <div class="card-body p-0 mt-2">
+                        <div class="complaint-card">
                             
-                            <!-- Left: Image & Content -->
-                            <div class="d-flex flex-column flex-sm-row gap-4 flex-grow-1">
-                                <!-- Image -->
-                                <div class="flex-shrink-0">
+                            <!-- Image -->
+                            <div class="flex-shrink-0">
                                     @if($complaint['image'])
                                         <div class="position-relative d-inline-block cursor-pointer" data-bs-toggle="modal" data-bs-target="#modal-{{ $complaint['id'] }}">
-                                            <img src="{{ asset('storage/' . $complaint['image']) }}" alt="Location" class="rounded-3 shadow-sm" style="width: 100px; height: 100px; object-fit: cover; border: 1px solid #e5e7eb;">
-                                            <div class="position-absolute bottom-0 end-0 bg-dark text-white rounded-circle d-flex align-items-center justify-content-center border border-white" style="width: 24px; height: 24px; font-size: 0.7rem; transform: translate(25%, 25%);">
+                                            <img src="{{ asset('storage/' . $complaint['image']) }}" alt="Location" class="rounded-3 shadow-sm" style="border: 1px solid #e5e7eb;">
+                                            <div class="position-absolute bottom-0 end-0 bg-dark text-white rounded-circle d-flex align-items-center justify-content-center border border-white" style="width: 20px; height: 20px; font-size: 0.6rem; transform: translate(25%, 25%);">
                                                 <i class="bi bi-arrows-angle-expand"></i>
                                             </div>
                                         </div>
                                     @else
-                                        <div class="bg-light rounded-3 d-flex flex-column align-items-center justify-content-center text-muted border shadow-sm cursor-pointer" style="width: 100px; height: 100px;" data-bs-toggle="modal" data-bs-target="#modal-{{ $complaint['id'] }}">
+                                        <div class="bg-light rounded-3 d-flex flex-column align-items-center justify-content-center text-muted border shadow-sm cursor-pointer" style="width: 90px; height: 90px;" data-bs-toggle="modal" data-bs-target="#modal-{{ $complaint['id'] }}">
                                             <i class="bi bi-camera text-secondary fs-3 mb-1"></i>
-                                            <span style="font-size: 0.70rem">Details</span>
+                                            <span style="font-size: 0.65rem">Details</span>
                                         </div>
                                     @endif
                                 </div>
                                 
                                 <!-- Content -->
-                                <div>
-                                    <h5 class="fw-bold mb-1 search-target"><a href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#modal-{{ $complaint['id'] }}" class="text-decoration-none text-dark hover-primary">{{ $complaint['location'] }}</a></h5>
-                                    <p class="text-muted small mb-3 search-target" style="line-height: 1.5;">{{ Str::limit($complaint['description'], 100) }}</p>
+                                <div class="complaint-content">
+                                    <h5 class="complaint-title search-target mb-1"><a href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#modal-{{ $complaint['id'] }}" class="text-decoration-none text-dark hover-primary">{{ $complaint['location'] }}</a></h5>
+                                    <p class="complaint-desc text-muted mb-2 search-target">{{ strip_tags($complaint['description']) }}</p>
                                     
-                                    <div class="d-flex align-items-center gap-2 mt-auto text-muted small">
+                                    <div class="card-meta d-flex align-items-center mt-auto text-muted">
                                         @if($complaint['status'] == 'Pending')
                                             <span class="badge text-dark" style="background-color:#fef3c7; border: 1px solid #fcd34d;"><i class="bi bi-hourglass-top text-warning me-1"></i> Pending</span>
                                         @elseif($complaint['status'] == 'In Progress')
@@ -296,15 +399,14 @@
                                         @else
                                             <span class="badge text-dark" style="background-color:#d1fae5; border: 1px solid #a7f3d0;"><i class="bi bi-check2-all text-success me-1"></i> Completed</span>
                                             @if($resolved)
-                                                <span>{{ $resolved->format('M d, H:i') }}</span>
+                                                <span>{{ $resolved->setTimezone('Asia/Kolkata')->format('d M, h:i A') }}</span>
                                             @endif
                                         @endif
                                     </div>
                                 </div>
-                            </div>
                             
                             <!-- Right: Actions -->
-                            <div class="d-flex flex-column align-items-lg-end justify-content-center gap-2 flex-shrink-0" style="min-width: 160px;">
+                            <div class="user-action-wrapper">
                                 @if($complaint['status'] == 'Pending')
                                     <div class="d-flex gap-2 w-100 justify-content-lg-end">
                                         <a href="{{ route('complaints.edit', $complaint['id']) }}" class="btn btn-outline-primary shadow-sm btn-sm px-3 fw-bold rounded-pill" title="Edit"><i class="bi bi-pencil me-1"></i> Edit</a>
@@ -315,18 +417,18 @@
                                     </div>
                                 @elseif($complaint['status'] == 'Completed')
                                     @if(isset($complaint['proof_image']) && $complaint['proof_image'])
-                                        <button class="btn btn-outline-success btn-sm px-4 py-2 fw-bold shadow-sm rounded-pill w-100" data-bs-toggle="modal" data-bs-target="#proofModal-{{ $complaint['id'] }}">
-                                            <i class="bi bi-image me-1"></i> View Proof
+                                        <button class="user-action-btn shadow-sm" data-bs-toggle="modal" data-bs-target="#proofModal-{{ $complaint['id'] }}">
+                                            <i class="bi bi-image"></i> View Proof
                                         </button>
                                     @endif
                                     @if(empty($complaint['feedback']))
-                                        <button class="btn btn-warning btn-sm fw-bold text-dark px-4 py-2 shadow-sm rounded-pill w-100" data-bs-toggle="modal" data-bs-target="#feedback-{{ $complaint['id'] }}">
+                                        <button class="btn btn-warning btn-sm fw-bold text-dark px-4 py-2 shadow-sm rounded-pill" data-bs-toggle="modal" data-bs-target="#feedback-{{ $complaint['id'] }}">
                                             <i class="bi bi-star-fill me-1"></i> Rate Worker
                                         </button>
                                     @endif
                                 @endif
-                                <button class="btn btn-light btn-sm text-muted border px-4 py-2 fw-bold shadow-sm rounded-pill w-100 mt-1" data-bs-toggle="modal" data-bs-target="#modal-{{ $complaint['id'] }}">
-                                    View Timeline
+                                <button class="user-action-btn shadow-sm" data-bs-toggle="modal" data-bs-target="#modal-{{ $complaint['id'] }}">
+                                    <i class="bi bi-clock"></i> View Timeline
                                 </button>
                             </div>
                         </div>
@@ -337,7 +439,7 @@
                                 $r = $complaint['feedback']['rating'];
                                 $colorClass = $r >= 4 ? 'text-success' : ($r == 3 ? 'text-warning' : 'text-danger');
                             @endphp
-                            <div class="mt-4 p-4 rounded bg-light border-start border-4 {{ $r >= 4 ? 'border-success' : ($r == 3 ? 'border-warning' : 'border-danger') }}">
+                            <div class="feedback-box mt-3 rounded bg-light border-start border-4 {{ $r >= 4 ? 'border-success' : ($r == 3 ? 'border-warning' : 'border-danger') }}">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
                                     <span class="fw-bold text-dark" style="font-size: 0.85rem;"><i class="bi bi-chat-quote-fill me-1 text-primary"></i> Your Feedback</span>
                                     <div class="{{ $colorClass }} fw-bold fs-6">
@@ -364,22 +466,22 @@
                                     <div class="timeline-step active">
                                         <div class="timeline-icon"><i class="bi bi-file-earmark-text"></i></div>
                                         <div class="timeline-label">Submitted</div>
-                                        <div class="timeline-time">{{ \Carbon\Carbon::parse($complaint['created_at'])->format('M d, H:i') }}</div>
+                                        <div class="timeline-time">{{ \Carbon\Carbon::parse($complaint['created_at'])->setTimezone('Asia/Kolkata')->format('d M, h:i A') }}</div>
                                     </div>
                                     <div class="timeline-step {{ isset($complaint['assigned_at']) ? 'active' : '' }}">
                                         <div class="timeline-icon"><i class="bi bi-person-badge"></i></div>
                                         <div class="timeline-label">Assigned</div>
-                                        <div class="timeline-time">{{ isset($complaint['assigned_at']) ? \Carbon\Carbon::parse($complaint['assigned_at'])->format('M d, H:i') : '--' }}</div>
+                                        <div class="timeline-time">{{ isset($complaint['assigned_at']) ? \Carbon\Carbon::parse($complaint['assigned_at'])->setTimezone('Asia/Kolkata')->format('d M, h:i A') : '--' }}</div>
                                     </div>
                                     <div class="timeline-step {{ isset($complaint['started_at']) ? 'active' : '' }}">
                                         <div class="timeline-icon"><i class="bi bi-tools"></i></div>
                                         <div class="timeline-label">In Progress</div>
-                                        <div class="timeline-time">{{ isset($complaint['started_at']) ? \Carbon\Carbon::parse($complaint['started_at'])->format('M d, H:i') : '--' }}</div>
+                                        <div class="timeline-time">{{ isset($complaint['started_at']) ? \Carbon\Carbon::parse($complaint['started_at'])->setTimezone('Asia/Kolkata')->format('d M, h:i A') : '--' }}</div>
                                     </div>
                                     <div class="timeline-step {{ isset($complaint['resolved_at']) ? 'active' : '' }}">
                                         <div class="timeline-icon"><i class="bi bi-check-lg"></i></div>
                                         <div class="timeline-label">Resolved</div>
-                                        <div class="timeline-time">{{ isset($complaint['resolved_at']) ? \Carbon\Carbon::parse($complaint['resolved_at'])->format('M d, H:i') : '--' }}</div>
+                                        <div class="timeline-time">{{ isset($complaint['resolved_at']) ? \Carbon\Carbon::parse($complaint['resolved_at'])->setTimezone('Asia/Kolkata')->format('d M, h:i A') : '--' }}</div>
                                     </div>
                                 </div>
 
@@ -494,36 +596,6 @@
         </div>
     </div>
 
-    <!-- Sidebar -->
-    <div class="col-lg-4">
-        <!-- Notifications Panel -->
-        <div class="card shadow-sm border-0 mb-4 h-100" style="max-height: 500px;">
-            <div class="card-header bg-white border-0 pt-3 pb-0 d-flex justify-content-between align-items-center">
-                <h6 class="fw-bold text-muted mb-0"><i class="bi bi-bell text-primary me-2"></i>My Timeline Activity</h6>
-            </div>
-            <div class="card-body p-0 overflow-auto">
-                <ul class="list-group list-group-flush mb-0">
-                    @forelse($notifications as $notification)
-                        <li class="list-group-item border-0 py-3 border-bottom">
-                            <div class="d-flex align-items-start">
-                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-2 me-3 mt-1" style="font-size: 0.8rem;">
-                                    <i class="bi bi-info-circle"></i>
-                                </div>
-                                <div>
-                                    <p class="mb-1 text-dark" style="font-size: 0.85rem;">{{ $notification['message'] }}</p>
-                                    <span class="small text-muted" style="font-size: 0.7rem;"><i class="bi bi-clock me-1"></i>{{ \Carbon\Carbon::parse($notification['time'])->diffForHumans() }}</span>
-                                </div>
-                            </div>
-                        </li>
-                    @empty
-                        <li class="list-group-item py-4 text-center border-0 text-muted small">
-                            No recent activity.
-                        </li>
-                    @endforelse
-                </ul>
-            </div>
-        </div>
-    </div>
 </div>
 
 <script>
@@ -531,7 +603,7 @@
         const searchInput = document.getElementById("searchInput");
         const statusFilter = document.getElementById("statusFilter");
         const typeFilter = document.getElementById("typeFilter");
-        const cards = document.querySelectorAll(".complaint-card");
+        const cards = document.querySelectorAll(".task-card");
 
         function filterCards() {
             const searchTerm = searchInput.value.toLowerCase();
@@ -539,16 +611,19 @@
             const typeVal = typeFilter.value;
 
             cards.forEach(card => {
-                const cardSearch = card.getAttribute("data-search");
                 const cardStatus = card.getAttribute("data-status");
                 const cardType = card.getAttribute("data-type");
 
-                const matchesSearch = cardSearch.includes(searchTerm);
+                const title = card.querySelector('.complaint-title.search-target') ? card.querySelector('.complaint-title.search-target').textContent.toLowerCase() : '';
+                const desc = card.querySelector('.complaint-desc.search-target') ? card.querySelector('.complaint-desc.search-target').textContent.toLowerCase() : '';
+                const textContent = title + " " + desc;
+
+                const matchesSearch = textContent.includes(searchTerm);
                 const matchesStatus = statusVal === "all" || cardStatus === statusVal;
                 const matchesType = typeVal === "all" || cardType === typeVal;
 
                 if (matchesSearch && matchesStatus && matchesType) {
-                    card.style.display = "block";
+                    card.style.display = "";
                 } else {
                     card.style.display = "none";
                 }

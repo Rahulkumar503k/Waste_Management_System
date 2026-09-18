@@ -45,16 +45,39 @@ class WorkerController extends Controller
         $isTopPerformer = ($topWorker === $email && $completedCount > 0);
 
         // Notifications
-        $notifications = \App\Models\Complaint::where('assigned_worker_id', \Illuminate\Support\Facades\Auth::id())
-            ->orderBy('updated_at', 'desc')
-            ->take(5)
-            ->get()
-            ->map(function ($c) {
-                return [
-                    'message' => 'Task updated: ' . $c->location,
-                    'time' => $c->updated_at->toDateTimeString()
+        $recentComplaints = \App\Models\Complaint::where('assigned_worker_id', \Illuminate\Support\Facades\Auth::id())
+            ->orderBy('updated_at', 'desc')->take(15)->get();
+        $notifications = [];
+        foreach ($recentComplaints as $c) {
+            if ($c->created_at) {
+                $notifications[] = [
+                    'message' => 'New complaint submitted at ' . $c->location,
+                    'time' => $c->created_at->toDateTimeString()
                 ];
-            })->toArray();
+            }
+            if ($c->assigned_at) {
+                $notifications[] = [
+                    'message' => 'Worker assigned to complaint at ' . $c->location,
+                    'time' => $c->assigned_at->toDateTimeString()
+                ];
+            }
+            if ($c->started_at) {
+                $notifications[] = [
+                    'message' => 'Worker started working at ' . $c->location,
+                    'time' => $c->started_at->toDateTimeString()
+                ];
+            }
+            if ($c->resolved_at) {
+                $notifications[] = [
+                    'message' => 'Task completed by worker at ' . $c->location,
+                    'time' => $c->resolved_at->toDateTimeString()
+                ];
+            }
+        }
+        usort($notifications, function($a, $b) {
+            return strtotime($b['time']) - strtotime($a['time']);
+        });
+        $notifications = array_slice($notifications, 0, 7);
 
         return view('worker.dashboard', compact(
             'assignedComplaints', 'totalCount', 'pendingCount', 'inProgressCount', 
