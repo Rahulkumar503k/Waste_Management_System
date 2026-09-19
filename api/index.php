@@ -45,6 +45,7 @@ $envDefaults = [
     'QUEUE_CONNECTION' => 'sync',
     'FILESYSTEM_DISK' => 'local',
     'MAIL_MAILER' => 'log',
+    'BROADCAST_CONNECTION' => 'log',
 ];
 
 foreach ($envDefaults as $key => $defaultVal) {
