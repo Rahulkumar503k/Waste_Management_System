@@ -39,7 +39,9 @@ const UserDashboardPage = () => {
     if (!path) return '';
     if (path.startsWith('http://') || path.startsWith('https://')) return path;
     const cleanPath = path.replace(/^public[\\/]/, '').replace(/^storage[\\/]/, '').replace(/^uploads[\\/]/, '');
-    return `http://localhost:5000/uploads/${cleanPath}`;
+    const apiUrl = import.meta.env.VITE_API_URL || '';
+    const baseUrl = apiUrl ? apiUrl.replace(/\/api\/?$/, '') : 'http://localhost:5000';
+    return `${baseUrl}/uploads/${cleanPath}`;
   };
 
   const handleCancelComplaint = async (id) => {
@@ -454,7 +456,7 @@ const UserDashboardPage = () => {
                                 <div className="col-md-5">
                                   <h6 className="fw-bold mb-3 text-muted border-bottom pb-2">Provided Image</h6>
                                   {complaint.image ? (
-                                    <a href={getImageUrl(complaint.image)} target="_blank" rel="noreferrer">
+                                    <a href={getImageUrl(complaint.image)} target="_blank" rel="noopener noreferrer">
                                       <img src={getImageUrl(complaint.image)} alt="Complaint Image" className="img-fluid rounded shadow-sm border w-100" />
                                     </a>
                                   ) : (
@@ -534,7 +536,7 @@ const UserDashboardPage = () => {
                                 <button type="button" className="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                               </div>
                               <div className="modal-body p-4 text-center">
-                                <a href={getImageUrl(complaint.proof_image)} target="_blank" rel="noreferrer">
+                                <a href={getImageUrl(complaint.proof_image)} target="_blank" rel="noopener noreferrer">
                                   <img src={getImageUrl(complaint.proof_image)} alt="Proof Image" className="img-fluid rounded shadow-sm border" style={{ maxHeight: '400px' }} />
                                 </a>
                                 <p className="text-muted small mt-3 mb-0">Click the image to view the full resolution in a new tab.</p>

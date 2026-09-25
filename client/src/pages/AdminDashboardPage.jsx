@@ -23,7 +23,9 @@ const AdminDashboardPage = () => {
     if (!path) return '';
     if (path.startsWith('http://') || path.startsWith('https://')) return path;
     const cleanPath = path.replace(/^public[\\/]/, '').replace(/^storage[\\/]/, '').replace(/^uploads[\\/]/, '');
-    return `http://localhost:5000/uploads/${cleanPath}`;
+    const apiUrl = import.meta.env.VITE_API_URL || '';
+    const baseUrl = apiUrl ? apiUrl.replace(/\/api\/?$/, '') : 'http://localhost:5000';
+    return `${baseUrl}/uploads/${cleanPath}`;
   };
 
   const fetchAdminDashboard = async () => {
@@ -456,7 +458,9 @@ const AdminDashboardPage = () => {
                   {modalComplaint.image && (
                     <div className="mt-3 text-center">
                       <span className="text-muted small text-uppercase fw-bold d-block text-start mb-2">Attached Image</span>
-                      <img src={getImageUrl(modalComplaint.image)} alt="Complaint Image" className="img-fluid rounded shadow-sm" style={{ maxHeight: '250px' }} />
+                      <a href={getImageUrl(modalComplaint.image)} target="_blank" rel="noopener noreferrer">
+                        <img src={getImageUrl(modalComplaint.image)} alt="Complaint Image" className="img-fluid rounded shadow-sm" style={{ maxHeight: '250px' }} />
+                      </a>
                     </div>
                   )}
                 </>
@@ -539,7 +543,7 @@ const AdminDashboardPage = () => {
             </div>
             <div className="modal-body text-center p-4">
               {proofModalImg && (
-                <a href={proofModalImg} target="_blank" rel="noreferrer">
+                <a href={proofModalImg} target="_blank" rel="noopener noreferrer">
                   <img src={proofModalImg} alt="Proof Image" className="img-fluid rounded shadow-sm border" style={{ maxHeight: '400px' }} />
                 </a>
               )}

@@ -5,7 +5,11 @@ const User = require('./models/User');
 
 const seedDB = async () => {
   try {
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/smart_waste_management');
+    const mongoURI = process.env.MONGODB_URI;
+    if (!mongoURI) {
+      throw new Error('MONGODB_URI is not defined in environment variables.');
+    }
+    await mongoose.connect(mongoURI);
     console.log('MongoDB connected for seeding...');
 
     // Clear existing users if desired, or check if exist

@@ -25,7 +25,9 @@ const EditComplaintPage = () => {
     if (!path) return '';
     if (path.startsWith('http://') || path.startsWith('https://')) return path;
     const cleanPath = path.replace(/^public[\\/]/, '').replace(/^storage[\\/]/, '').replace(/^uploads[\\/]/, '');
-    return `http://localhost:5000/uploads/${cleanPath}`;
+    const apiUrl = import.meta.env.VITE_API_URL || '';
+    const baseUrl = apiUrl ? apiUrl.replace(/\/api\/?$/, '') : 'http://localhost:5000';
+    return `${baseUrl}/uploads/${cleanPath}`;
   };
 
   useEffect(() => {
@@ -193,7 +195,9 @@ const EditComplaintPage = () => {
                     {currentImage && (
                       <div className="mb-2">
                         <span className="small text-muted d-block mb-1">Current Image:</span>
-                        <img src={getImageUrl(currentImage)} alt="Current Image" className="rounded border shadow-sm" style={{ maxHeight: '100px' }} />
+                        <a href={getImageUrl(currentImage)} target="_blank" rel="noopener noreferrer">
+                          <img src={getImageUrl(currentImage)} alt="Current Image" className="rounded border shadow-sm" style={{ maxHeight: '100px' }} />
+                        </a>
                       </div>
                     )}
                     <input

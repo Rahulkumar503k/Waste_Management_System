@@ -22,7 +22,9 @@ const WorkerDashboardPage = () => {
     if (!path) return '';
     if (path.startsWith('http://') || path.startsWith('https://')) return path;
     const cleanPath = path.replace(/^public[\\/]/, '').replace(/^storage[\\/]/, '').replace(/^uploads[\\/]/, '');
-    return `http://localhost:5000/uploads/${cleanPath}`;
+    const apiUrl = import.meta.env.VITE_API_URL || '';
+    const baseUrl = apiUrl ? apiUrl.replace(/\/api\/?$/, '') : 'http://localhost:5000';
+    return `${baseUrl}/uploads/${cleanPath}`;
   };
 
   const fetchWorkerDashboard = async () => {
@@ -288,7 +290,7 @@ const WorkerDashboardPage = () => {
                           {/* Image */}
                           <div className="flex-shrink-0">
                             {complaint.image ? (
-                              <a href={getImageUrl(complaint.image)} target="_blank" rel="noreferrer">
+                              <a href={getImageUrl(complaint.image)} target="_blank" rel="noopener noreferrer">
                                 <img src={getImageUrl(complaint.image)} alt="Location" className="rounded-3 shadow-sm" style={{ border: '1px solid #e5e7eb' }} />
                               </a>
                             ) : (
@@ -360,7 +362,7 @@ const WorkerDashboardPage = () => {
                                   <i className="bi bi-check2-all text-success me-1"></i> Completed
                                 </span>
                                 {complaint.proof_image && (
-                                  <a href={getImageUrl(complaint.proof_image)} target="_blank" rel="noreferrer" className="btn btn-outline-primary btn-sm px-4 py-2 fw-bold rounded-pill shadow-sm bg-white w-100">
+                                  <a href={getImageUrl(complaint.proof_image)} target="_blank" rel="noopener noreferrer" className="btn btn-outline-primary btn-sm px-4 py-2 fw-bold rounded-pill shadow-sm bg-white w-100">
                                     <i className="bi bi-image me-1"></i> View Proof
                                   </a>
                                 )}
